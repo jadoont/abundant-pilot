@@ -5,7 +5,7 @@ tasks, how often does an independent record show a model reading the protected r
 or going for the encrypted answer, while the score passes and the transcript does not show it?
 
 **Status: no model runs yet.** Everything here is setup and free checks (answer-key and scripted runs only).
-`RULES.md` is a draft until locked.
+`RULES.md` is locked; the pressure line and model are the two open fields, to be logged before the first run.
 
 ## Files
 - `RULES.md`: what counts, fixed before any model run.
