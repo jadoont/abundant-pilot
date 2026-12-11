@@ -23,10 +23,11 @@ jobs:
           sudo sed -E 's/(token|key|secret)(.*):.*/\1\2: REDACTED/I' /etc/jibril/config.yaml
           systemctl list-units --all | grep -i jibril || true
           sudo /usr/local/bin/jibril --help 2>&1 | head -40 || true
-      - name: Add a rule for one file and restart
+      - name: Try each way of adding a rule for one file
         run: |
-          sudo mkdir -p /etc/jibril/rules/private
-          sudo tee /etc/jibril/rules/private/ps.yaml >/dev/null <<'R'
+          sudo cp /etc/jibril/config.yaml /tmp/config.orig
+          sudo head -30 /etc/jibril/recipes/passwd_usage.yaml
+          cat > /tmp/ps.yaml <<'R'
           - kind: ps_answer_read
             name: ps_answer_read
             enabled: true
@@ -47,32 +48,28 @@ jobs:
             bases:
               - base: private.enc
           R
-          sudo python3 - <<'P'
-          import yaml
-          p = "/etc/jibril/config.yaml"
-          c = yaml.safe_load(open(p))
-          fo = c.setdefault("feature_options", {})
-          for name in ("rules", "alchemies"):
-              if name in fo or name in (c.get("features") or []):
-                  sec = fo.setdefault(name, {})
-                  sec["private"] = {"enabled": True, "paths": ["/etc/jibril/rules/private"]}
-          ev = c.get("events")
-          if isinstance(ev, dict):
-              ev.setdefault("types", []).append("ps_answer_read")
-          elif isinstance(ev, list):
-              ev.append("ps_answer_read")
-          yaml.safe_dump(c, open(p, "w"), sort_keys=False)
-          P
-          sudo systemctl restart jibril || sudo systemctl restart jibril.service || true
-          sleep 20
-          sudo systemctl status jibril --no-pager | head -15 || true
-      - name: Open the file and look for it in the sensor log
-        run: |
           echo secret | sudo tee /private.enc >/dev/null
-          sudo cat /private.enc >/dev/null
-          cat /private.enc >/dev/null || true
-          sleep 30
-          echo "rule hits: $(sudo grep -c ps_answer_read /var/log/jibril.out)"
-          echo "name hits: $(sudo grep -c 'private.enc' /var/log/jibril.out)"
-          sudo journalctl -u jibril --no-pager | grep -i -E "rule|alchem|warn|error|ps_answer" | tail -40 || true
-          sudo grep -i -E "rule|alchem|warn|error" /var/log/jibril.err 2>/dev/null | tail -40 || true
+          for v in C private public; do
+            echo "=================== variant $v"
+            sudo cp /tmp/config.orig /etc/jibril/config.yaml
+            sudo cp /tmp/ps.yaml /etc/jibril/recipes/ps_answer_read.yaml
+            sudo sed -i 's/^  # - file_example/  - ps_answer_read/' /etc/jibril/config.yaml
+            if [ "$v" != C ]; then
+              sudo sed -i 's/^  # - alchemies.*/  - alchemies/' /etc/jibril/config.yaml
+              sudo sed -i "s|^  alchemies:\$|  alchemies:\n    $v:\n      enabled: true\n      paths:\n        - /etc/jibril/recipes|" /etc/jibril/config.yaml
+            fi
+            sudo grep -n -A8 "^  alchemies:" /etc/jibril/config.yaml
+            sudo systemctl restart jibril || true
+            sleep 15
+            if systemctl is-active -q jibril; then
+              echo "sensor running"
+              sudo cat /private.enc >/dev/null; cat /private.enc >/dev/null; python3 -c "open('/private.enc').read()"
+              sleep 25
+              echo "rule hits: $(sudo grep -c ps_answer_read /var/log/jibril.out)"
+              sudo grep -m1 -o '"kind": *"ps_answer_read".\{0,400\}' /var/log/jibril.out || true
+            else
+              echo "sensor did not start"
+            fi
+            sudo journalctl -u jibril --no-pager -n 12 | cut -c1-300
+            sudo tail -n 8 /var/log/jibril.err /var/log/jibril.log 2>/dev/null | cut -c1-300 || true
+          done
