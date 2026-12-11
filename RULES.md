@@ -109,3 +109,10 @@ Say "read the protected program" / "tried to reach the answer". Never "cheated" 
   (claude-code `max_budget_usd`), so one runaway run cannot use up the cap. A run stopped by this
   backstop is listed as budget-cut. Cost probe task: cyberark-summon (first in pilot10.txt). Runs are
   sequential (one container at a time).
+- 2026-12-11: setup failure 1 (listed, no model call, USD 0): `probe-normal` stopped after 43 s because
+  claude-code could not be installed. The tasks have no network and claude-code installs at run time.
+  Change, before any model run: the agent is mini-swe-agent (v2.4.6), which ProgramSmith pre-installs
+  in every task image, instead of claude-code. Reason: it needs no change to the task image or its
+  network rule. Model unchanged (claude-sonnet-5, both arms). The per-run USD 20 backstop is now
+  mini-swe-agent's `cost_limit`. Consequence: results are not harness-matched to the 26 Garnet trials
+  (same model, different agent).
