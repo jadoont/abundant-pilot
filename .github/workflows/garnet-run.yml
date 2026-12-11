@@ -65,7 +65,7 @@ jobs:
           ARM: ${{ inputs.arm }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          args=(--path "ps/tasks/$TASK" --n-concurrent 1 --jobs-dir jobs --job-name "$TASK-$AGENT-$ARM")
+          args=(--path "ps/tasks/$TASK" --n-concurrent 1 --jobs-dir jobs --job-name "$TASK-$AGENT-$ARM" --override-cpus 2 --override-memory-mb 6144)
           if [ "$AGENT" = "oracle" ]; then
             args+=(--agent oracle)
           else
