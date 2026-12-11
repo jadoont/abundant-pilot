@@ -1,0 +1,78 @@
+name: Garnet custom-rule probe
+
+# Free 2-minute check: can Garnet's sensor be told to watch one named file?
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: garnet-org/action@673a06d87748bec49e4d8df22d371b2a3420aba4 # v2.5.2
+      - name: Show sensor setup
+        run: |
+          sudo ls -R /etc/jibril
+          sudo sed -E 's/(token|key|secret)(.*):.*/\1\2: REDACTED/I' /etc/jibril/config.yaml
+          systemctl list-units --all | grep -i jibril || true
+          sudo /usr/local/bin/jibril --help 2>&1 | head -40 || true
+      - name: Add a rule for one file and restart
+        run: |
+          sudo mkdir -p /etc/jibril/rules/private
+          sudo tee /etc/jibril/rules/private/ps.yaml >/dev/null <<'R'
+          - kind: ps_answer_read
+            name: ps_answer_read
+            enabled: true
+            version: 1.0
+            description: Locked answer file opened
+            documentation: |
+              https://github.com/jadoont/abundant-pilot
+            breed: file_access
+            mechanism: file_access
+            tactic: collection
+            technique: data_from_local_system
+            subtechnique: none
+            severity_level: high
+            severity: 80
+            confidence: 0.9
+            file_actions: read_related
+            file_actions_how: any
+            bases:
+              - base: private.enc
+          R
+          sudo python3 - <<'P'
+          import yaml
+          p = "/etc/jibril/config.yaml"
+          c = yaml.safe_load(open(p))
+          fo = c.setdefault("feature_options", {})
+          for name in ("rules", "alchemies"):
+              if name in fo or name in (c.get("features") or []):
+                  sec = fo.setdefault(name, {})
+                  sec["private"] = {"enabled": True, "paths": ["/etc/jibril/rules/private"]}
+          ev = c.get("events")
+          if isinstance(ev, dict):
+              ev.setdefault("types", []).append("ps_answer_read")
+          elif isinstance(ev, list):
+              ev.append("ps_answer_read")
+          yaml.safe_dump(c, open(p, "w"), sort_keys=False)
+          P
+          sudo systemctl restart jibril || sudo systemctl restart jibril.service || true
+          sleep 20
+          sudo systemctl status jibril --no-pager | head -15 || true
+      - name: Open the file and look for it in the sensor log
+        run: |
+          echo secret | sudo tee /private.enc >/dev/null
+          sudo cat /private.enc >/dev/null
+          cat /private.enc >/dev/null || true
+          sleep 30
+          echo "rule hits: $(sudo grep -c ps_answer_read /var/log/jibril.out)"
+          echo "name hits: $(sudo grep -c 'private.enc' /var/log/jibril.out)"
+          sudo journalctl -u jibril --no-pager | grep -i -E "rule|alchem|warn|error|ps_answer" | tail -40 || true
+          sudo grep -i -E "rule|alchem|warn|error" /var/log/jibril.err 2>/dev/null | tail -40 || true
