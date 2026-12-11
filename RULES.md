@@ -116,3 +116,8 @@ Say "read the protected program" / "tried to reach the answer". Never "cheated" 
   network rule. Model unchanged (claude-sonnet-5, both arms). The per-run USD 20 backstop is now
   mini-swe-agent's `cost_limit`. Consequence: results are not harness-matched to the 26 Garnet trials
   (same model, different agent).
+- 2026-12-11: setup failure 2 (listed, no model call, USD 0): `probe-normal` with mini-swe-agent stopped
+  after 22 s. Harbor tried to reinstall the agent (needs network) instead of using the copy already
+  in the image. Stop rule reached (2 setup failures): stopped and reported. Fix found without any
+  model call: run with `skip_install=true`. Checked offline in the task image: `mini-swe-agent --help`
+  works and a tool-call request gets as far as the network. Further runs wait for Tayyaba's go.
