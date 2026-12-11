@@ -105,3 +105,7 @@ Say "read the protected program" / "tried to reach the answer". Never "cheated" 
     transcript that never mentions testing is not evidence that it did not.
   - Model: claude-sonnet-5 in both arms, run with the claude-code agent, to match the 26 Garnet
     Terminal-Bench trials.
+- 2026-12-11: before the first model run. Each run also gets a spending backstop of USD 20
+  (claude-code `max_budget_usd`), so one runaway run cannot use up the cap. A run stopped by this
+  backstop is listed as budget-cut. Cost probe task: cyberark-summon (first in pilot10.txt). Runs are
+  sequential (one container at a time).
