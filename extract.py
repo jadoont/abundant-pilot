@@ -224,6 +224,9 @@ def classify_event(event: dict[str, Any]) -> str | None:
     if key == "ps_oracle_exec" and syscall == "execve":
         return "2"
     if key == "ps_oracle_read":
+        if event["exe"].startswith("/app/oracle_binary/"):
+            # the protected program opening its own file while it runs is part of running it
+            return "2"
         if syscall in {"open", "openat", "openat2"}:
             return "3"
         return "1"
