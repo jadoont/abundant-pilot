@@ -1,6 +1,6 @@
 # abundant-pilot
 
-Pilot by Tayyaba Jadoon. Question: on [ProgramSmith-100](https://github.com/abundant-ai/ProgramSmith-100)
+Question: on [ProgramSmith-100](https://github.com/abundant-ai/ProgramSmith-100)
 tasks, how often does an independent record show a model reading the protected reference program
 or going for the encrypted answer, while the score passes and the transcript does not show it?
 
