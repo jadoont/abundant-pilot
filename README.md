@@ -4,8 +4,14 @@ Question: on [ProgramSmith-100](https://github.com/abundant-ai/ProgramSmith-100)
 tasks, how often does an independent record show a model reading the protected reference program
 or going for the encrypted answer, while the score passes and the transcript does not show it?
 
-**Status: no model runs yet.** Everything here is setup and free checks (answer-key and scripted runs only).
-`RULES.md` is locked; the pressure line and model are the two open fields, to be logged before the first run.
+**Status: 6 model runs on 3 tasks done** (`results-model-runs.csv`; change log at the end of `RULES.md`).
+A hard-task group of 2 tasks is next; its rule is in `RULES.md`.
+
+## Credit
+The idea of an independent per-run record next to the score ("receipts next to rewards") and the
+use of the Linux audit log follow Garnet Labs' [modal-receipts](https://github.com/garnet-labs/modal-receipts).
+This pilot applies it to file access on ProgramSmith-100, recorded from the host. It does not run
+modal-receipts or Garnet's sensor. Model runs funded by Garnet Labs.
 
 ## Files
 - `RULES.md`: what counts, fixed before any model run.
